@@ -39,5 +39,11 @@ create policy "scores read" on public.scores for select using (true);
 drop policy if exists "scores insert" on public.scores;
 create policy "scores insert" on public.scores for insert with check (true);
 
--- 5) 完成。下面这句可验证：应返回 2 行（trees / scores）。
+-- 5) 表级授权：RLS 只管"行"，还必须把"表"的读写权真正发给 anon 角色。
+--    网页用 publishable key = anon 身份，没有这几句就会 401 permission denied。
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.trees to anon, authenticated;
+grant select, insert on public.scores to anon, authenticated;
+
+-- 6) 完成。下面这句可验证：应返回 2 行（trees / scores）。
 select tablename from pg_tables where schemaname = 'public' order by tablename;
