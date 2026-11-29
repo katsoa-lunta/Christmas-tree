@@ -346,6 +346,25 @@ function cloudGetScores(id){
 function cloudGetTree(id){
  return sbFetch('/trees?code=eq.'+encodeURIComponent(id)+'&select=quiz&limit=1').then(function(a){return a&&a[0]?a[0].quiz:null});
 }
+/* 短码解析：token 是短码则从云端取问卷，是长码则本地解开。
+   返回 {code,q}，供 play/viewTree 共用。云端失败时返回 null。 */
+function resolveToken(token,done){
+ /* 长码（base64）特征：含较长字符串 */
+ if(token&&token.length>24){
+  try{var q=unpackQuiz(token);done({code:token,q:q});return}catch(e){}
+ }
+ /* 短码：必须联网从云端取 */
+ if(!CLOUD_ON){done(null);return}
+ cloudGetTree(token).then(function(q){
+  if(!q){done(null);return}
+  try{unpackQuiz(b64e(q))}catch(e){done(null);return}
+  done({code:b64e(q),q:q});
+ }).catch(function(){done(null)});
+}
+/* 生成短链接：问卷已上云时用 10 位短码，否则退回长码 */
+function shortIdOf(code){return quizId(code)}
+function quizURL(code){return location.href.split('#')[0]+'#t='+shortIdOf(code)}
+function viewURL(code){return location.href.split('#')[0]+'#v='+shortIdOf(code)}
 /* 把云端成绩合并进本机（以 at 去重） */
 function cloudMerge(id,done){
  cloudGetScores(id).then(function(list){
@@ -441,10 +460,9 @@ function questionsOf(q){
  if(q.c)return q.c.map(function(x){return {q:x[0],o:x[1],a:x[2]}});
  return q.q.map(function(x){var b=BANK[x[0]];return {q:b.q,o:b.o,a:x[1]}});
 }
-function quizId(code){return hash(code).slice(0,10)}
+function quizId(code){try{var q=b64d(code);if(q&&q.id)return String(q.id)}catch(e){}return hash(code).slice(0,10)}
 function packQuiz(q){return b64e(q)}
 function unpackQuiz(code){var q=b64d(code);if(!q||q.v!==1||!q.n||!q.q)throw new Error('bad');return q}
-function quizURL(code){return location.href.split('#')[0]+'#t='+code}
 function scoreOf(q,answers){var qs=questionsOf(q),s=0;for(var i=0;i<qs.length;i++)if(answers[i]===qs[i].a)s++;return s}
 function parseCustom(text){
  var lines=text.split('\n').map(function(l){return l.trim()}).filter(Boolean),out=[];
@@ -675,9 +693,11 @@ function decorate(){
   var q;
   if(draft.custom){q={v:1,n:draft.name,av:draft.av,m:draft.mood,q:[],c:draft.custom.map(function(x,i){return [x[0],x[1],answers[i]]})}}
   else{q={v:1,n:draft.name,av:draft.av,m:draft.mood,q:draft.ids.map(function(id,i){return [id,answers[i]]})}}
+  /* 给问卷写入固定 id：短码从 q.id 读，不受云端 JSON 键顺序影响 */
+  q.id=hash(b64e(q)).slice(0,10);
   var code=packQuiz(q);
   store('xm_quiz',{code:code,q:q});
-  cloudPutTree(quizId(code),q).catch(function(){});
+  cloudPutTree(q.id,q).catch(function(){});
   t.lightAll();t.star(true);t.confetti();sfxWin('top');
   var done=el('div','card');
   done.innerHTML='<div class="result-hero">🎄✨</div><h2>你的树亮起来啦！</h2><p class="sub">'+esc(draft.name)+' 的 10 个答案已经藏进专属链接，<br>朋友要来猜你啦。</p>';
@@ -698,7 +718,7 @@ function share(code,q,fresh){
  c.innerHTML='<h2>'+(fresh?'树已挂好，等朋友来 🎄':'把链接发给朋友')+'</h2>'+
   '<p class="sub">每答对一题，朋友的名字球就升高一层。<br>越懂你，挂得越高 ✨</p>'+fileWarn;
  var link=quizURL(code);
- var viewLink=location.href.split('#')[0]+'#v='+code;
+ var viewLink=viewURL(code);
  c.innerHTML+='<div class="share-note">☁️ <b>已开启云端同步</b>：朋友答完，名字球会自动挂上这棵树，你和所有打开链接的同学都能看到同一份排行榜，不用再传结果码。</div>';
  c.appendChild(el('div','lab','① 邀请朋友来猜（答完自动上树）'));
  c.appendChild(el('div','codebox',esc(link)));
@@ -707,6 +727,7 @@ function share(code,q,fresh){
  row.appendChild(btn('📝 复制邀请文案','ghost small',function(){copy('🎄 我的圣诞树上，你在哪儿？来猜猜这 10 道关于我的题，看看你能挂多高 ✨\n'+link,'邀请文案已复制 💌')}));
  row.appendChild(btn('🧪 本机试玩','ghost small',function(){location.hash='t='+code}));
  c.appendChild(row);
+ c.appendChild(el('p','hint','💡 链接里现在只放一个短码，问卷存在云端 —— 所以很短。需要联网打开（断网时请用旧版完整链接）。'));
  c.appendChild(el('div','lab','② 看树链接（只读，发给别人看树上都有谁）'));
  c.appendChild(el('div','codebox',esc(viewLink)));
  c.appendChild(btn('👀 复制看树链接','ghost small',function(){copy(viewLink,'看树链接已复制 👀')}));
@@ -882,7 +903,7 @@ function viewTree(code){
   }
   var row=el('div','btn-row');
   row.appendChild(btn('🎄 我也来猜一猜','gold',function(){location.hash='t='+code}));
-  row.appendChild(btn('🔗 复制这个看树链接','ghost small',function(){copy(location.href.split('#')[0]+'#v='+code,'链接已复制 🔗')}));
+  row.appendChild(btn('🔗 复制这个看树链接','ghost small',function(){copy(viewURL(code),'链接已复制 🔗')}));
   row.appendChild(btn('🔄 刷新','ghost small',function(){viewTree(code)}));
   c.appendChild(row);
   c.appendChild(btn('← 回首页','ghost small',function(){location.hash=''}));
@@ -1017,8 +1038,8 @@ function demo(){
 })();
 function route(){
  var h=location.hash.replace(/^#/,'');
- if(h.indexOf('t=')===0){play(h.slice(2));return}
- if(h.indexOf('v=')===0){viewTree(h.slice(2));return}
+ if(h.indexOf('t=')===0){var tokPlay=h.slice(2);resolveToken(tokPlay,function(o){if(o)play(o.code);else{toast('打不开这个链接，可能没联网或树已删除 😢');landing()}});return}
+ if(h.indexOf('v=')===0){var tokView=h.slice(2);resolveToken(tokView,function(o){if(o)viewTree(o.code);else{toast('打不开这个链接，可能没联网或树已删除 😢');landing()}});return}
  if(h.indexOf('r=')===0){importFromHash(h.slice(2));return}
  if(h==='demo'){demo();return}
  landing();
