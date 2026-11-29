@@ -472,7 +472,6 @@ function parseCustom(text){
 }
 function friendsKey(id){return 'xm_friends_'+id}
 function getFriends(id){return store(friendsKey(id))||[]}
-function addFriend(id,f){var list=getFriends(id);list.push(f);store(friendsKey(id),list);return list}
 
 /* ═══════════════ 树绘制 ═══════════════ */
 function treeSVG(){
@@ -578,10 +577,10 @@ function showHelp(){
  '<p><b>① 树主人</b>：答 10 道关于自己的二选一题，每答一题树上就多挂一个装饰、点亮一层灯。答完生成一个专属链接。</p>'+
  '<p><b>② 朋友</b>：打开链接，输入名字，猜这 10 题主人选了什么。<b>每答对一题，写着你名字的玻璃球就往上升一层。</b></p>'+
  '<p><b>③ 落位</b>：9–10 分 → 树顶星星旁；7–8 分 → 树的 C 位；5–6 分 → 低枝；0–4 分 → 掉进礼物盒，最后被挂到一根小树枝上。</p>'+
- '<p><b>④ 自动上树</b>：朋友答完，写着 TA 名字的球会<b>自动挂到你的树上</b>并进入排行榜 —— 你和其他同学打开同一个链接就能看到，不用再传结果码。每个人看到的都是同一棵树。</p>'+
+ '<p><b>④ 自动上树</b>：朋友答完，写着 TA 名字的球会<b>自动挂到你的树上</b>并进入排行榜 —— 你和其他同学打开同一个链接就能看到同一棵树。每个人看到的都是同一份榜单。</p>'+
  '<div class="divider">关于与声明</div>'+
  '<p>本页是<b>为学习与朋友间娱乐而独立编写</b>的小作品，玩法灵感来自 Cloudz.fun 的「Where is your spot on my Christmas tree?」。<b>与 Cloudz.fun 及其运营方无任何关联，也不是其官方产品。</b>页面里的题目、文案、SVG 插画、动画与代码均为独立编写，未使用对方的图片、音频、文案、代码或商标。如权利方认为有不妥之处，可随时要求下线删除。</p>'+
- '<p><b>数据存储：</b>本仓库版本启用了可选的云端同步（Supabase）——你创建的问卷和朋友提交的成绩（昵称、得分、答案）会保存到云端数据库，这样不同设备、不同同学能看到同一棵树和同一份排行榜。<b>除昵称和答题结果外不收集其他个人信息，无需注册登录。</b>云端不可用时自动退回本机浏览器保存。如不希望数据上云，可使用未接入云端的原始单文件版本。</p>'+
+ '<p><b>数据存储：</b>本仓库版本启用了可选的云端同步（Supabase）——你创建的问卷和朋友提交的成绩（昵称、得分、答案）会保存到云端数据库，这样不同设备、不同同学能看到同一棵树和同一份排行榜。<b>除昵称和答题结果外不收集其他个人信息，无需注册登录。</b>云端不可用时自动退回本机浏览器保存。</p>'+
  '<p class="hint" style="text-align:left;margin-top:10px">🆕 仓库版另加「🎨 换装」「💾 本地备份」「☁️ 云端同步」小功能：换装与备份只在本机运行；云端同步用于跨设备共享问卷与排行榜，不引入任何第三方素材。</p>'+
  '</div>';
  c.appendChild(btn('知道啦，去玩 🎄','gold',function(){ov.remove()}));
@@ -603,10 +602,7 @@ function landing(){
   '<li><b>3</b><span><b>看谁登上树顶</b><br>越懂你，圣诞球挂得越高 🎄</span></li>';
  c.appendChild(steps);
  c.appendChild(btn('装饰我的树 🎄','gold',function(){sfxTap();create()}));
- var row=el('div','btn-row');
- row.appendChild(btn('🌲 看示例树','ghost small',function(){sfxTap();demo()}));
- row.appendChild(btn('📥 导入结果码','ghost small',function(){sfxTap();importPrompt()}));
- c.appendChild(row);
+ c.appendChild(btn('🌲 看示例树','ghost small',function(){sfxTap();demo()}));
  backupRow(c);
  if(store('xm_quiz'))c.appendChild(btn('回到我的树 🎁','red small',function(){myTree()}));
  c.appendChild(el('p','hint','☁️ 已开启云端同步 · 无需登录 · 仅存昵称与答题结果'));
@@ -719,7 +715,7 @@ function share(code,q,fresh){
   '<p class="sub">每答对一题，朋友的名字球就升高一层。<br>越懂你，挂得越高 ✨</p>'+fileWarn;
  var link=quizURL(code);
  var viewLink=viewURL(code);
- c.innerHTML+='<div class="share-note">☁️ <b>已开启云端同步</b>：朋友答完，名字球会自动挂上这棵树，你和所有打开链接的同学都能看到同一份排行榜，不用再传结果码。</div>';
+ c.innerHTML+='<div class="share-note">☁️ <b>已开启云端同步</b>：朋友答完，名字球会自动挂上这棵树，你和所有打开链接的同学都能看到同一份排行榜。</div>';
  c.appendChild(el('div','lab','① 邀请朋友来猜（答完自动上树）'));
  c.appendChild(el('div','codebox',esc(link)));
  c.appendChild(btn('📋 复制邀请链接','gold',function(){copy(link)}));
@@ -727,7 +723,7 @@ function share(code,q,fresh){
  row.appendChild(btn('📝 复制邀请文案','ghost small',function(){copy('🎄 我的圣诞树上，你在哪儿？来猜猜这 10 道关于我的题，看看你能挂多高 ✨\n'+link,'邀请文案已复制 💌')}));
  row.appendChild(btn('🧪 本机试玩','ghost small',function(){location.hash='t='+code}));
  c.appendChild(row);
- c.appendChild(el('p','hint','💡 链接里现在只放一个短码，问卷存在云端 —— 所以很短。需要联网打开（断网时请用旧版完整链接）。'));
+ c.appendChild(el('p','hint','💡 链接里只放一个短码，问卷存在云端 —— 所以很短，打开需要联网。'));
  c.appendChild(el('div','lab','② 看树链接（只读，发给别人看树上都有谁）'));
  c.appendChild(el('div','codebox',esc(viewLink)));
  c.appendChild(btn('👀 复制看树链接','ghost small',function(){copy(viewLink,'看树链接已复制 👀')}));
@@ -836,10 +832,8 @@ function showResult(q,p,code,fresh){
  c.innerHTML='<div class="result-hero">'+e.emoji+'</div><div class="end-title">'+esc(e.title)+'</div>'+
   '<div class="end-score">'+p.score+'<small> / '+questionsOf(q).length+' 题答对</small></div>'+
   '<p class="end-desc">'+esc(e.desc)+'</p><p style="text-align:center;margin:10px 0 16px"><span class="badge">'+esc(ZONE_LABEL[p.zone])+'</span></p>';
- var rc='XMASTREE1.'+b64e([quizId(code),p.name,p.answers,p.at]);
- var rl=location.href.split('#')[0]+'#r='+rc.replace('XMASTREE1.','');
  var id=quizId(code);
- c.appendChild(el('div','share-note','☁️ <b>'+esc(p.name)+' 已经挂上 '+esc(q.n)+' 的树了！</b>成绩已自动存到云端，'+esc(q.n)+' 和所有打开这个链接的同学，现在都能在树上看到你 —— 不用再传结果码啦。'));
+ c.appendChild(el('div','share-note','☁️ <b>'+esc(p.name)+' 已经挂上 '+esc(q.n)+' 的树了！</b>成绩已自动存到云端，'+esc(q.n)+' 和所有打开这个链接的同学，现在都能在树上看到你。'));
  var row=el('div','btn-row');
  row.appendChild(btn('🏆 看这棵树的排行榜','gold',function(){viewTree(code)}));
  row.appendChild(btn('🔗 复制这个链接','ghost small',function(){copy(quizURL(code),'链接已复制，发给朋友也能看这棵树 🔗')}));
@@ -861,9 +855,6 @@ function showResult(q,p,code,fresh){
   boardBox.appendChild(bd);
   if(sorted.length>5)boardBox.appendChild(el('p','hint','还有 '+(sorted.length-5)+' 位，点上面按钮看完整榜单'));
  }).catch(function(){boardBox.innerHTML='<p class="hint">（云端暂时连不上，成绩已存在本机，稍后可重试）</p>'});
- c.appendChild(el('p','hint','备用：若对方用的是没接云端的旧版页面，可复制下面的结果码给 TA 手动导入。'));
- c.appendChild(el('div','codebox',esc(rc)));
- c.appendChild(btn('📋 复制结果码（备用）','ghost small',function(){copy(rc,'结果码已复制（仅旧版页面需要）')}));
  c.appendChild(btn('我也做一棵自己的树 →','red',function(){location.hash='';setTimeout(create,60)}));
  c.appendChild(btn('↻ 再猜一次（清掉本机记录）','ghost small',function(){store('xm_played_'+quizId(code),null);location.hash='t='+code}));
  root.appendChild(c);
@@ -949,7 +940,6 @@ function myTree(noSync){
   r.appendChild(del);board.appendChild(r);
  });
  c.appendChild(board);
- c.appendChild(btn('📥 粘贴结果码（旧版备用）','ghost small',function(){importPrompt(code)}));
  var row=el('div','btn-row');
  row.appendChild(btn('🔗 再复制分享链接','ghost small',function(){copy(quizURL(code))}));
  row.appendChild(btn('🧪 本机试玩','ghost small',function(){location.hash='t='+code}));
@@ -959,46 +949,6 @@ function myTree(noSync){
  backupRow(c);
  root.appendChild(c);
  root.appendChild(el('p','foot','☁️ 朋友成绩已保存到云端 · 打开同一链接的同学都能看到这份排行榜 · 换设备也能同步'));
-}
-
-/* ═══════════════ 导入结果码 ═══════════════ */
-function importPrompt(code){
- var saved=store('xm_quiz');
- if(!code&&!saved){toast('先创建自己的树，才能收录朋友哦 🎄');return}
- code=code||saved.code;
- var ov=el('div','overlay'),c=el('div','card');
- c.innerHTML='<h2>📥 收录一位朋友</h2><p class="sub">把朋友发来的「结果码」整段粘贴进来<br>系统会用你的原始答案重新算分，改不了分 ✨</p>';
- var ta=el('textarea','input');ta.rows=4;ta.placeholder='XMASTREE1.eyJ2IjoxLCJuIjoi...';ta.style.fontSize='12px';c.appendChild(ta);
- var err=el('div','err');c.appendChild(err);
- c.appendChild(btn('挂到我的树上 🎄','gold',function(){
-  var raw=ta.value.trim();if(!raw){err.textContent='先粘贴结果码';return}
-  try{
-   var body=raw.replace(/^XMASTREE1\./,''),d=b64d(body);
-   if(!Array.isArray(d)||d.length<3)throw new Error('bad');
-   if(d[0]!==quizId(code)){err.textContent='这串结果码不是给你的这棵树的 😯';return}
-   var answers=d[2];if(!Array.isArray(answers)||answers.length!==questionsOf(saved.q).length)throw new Error('bad');
-   var score=scoreOf(saved.q,answers),name=cleanName(d[1])||'匿名朋友';
-   if(getFriends(quizId(code)).some(function(f){return f.name===name&&f.at===d[3]})){err.textContent='这位朋友已经在树上了 ✅';return}
-   addFriend(quizId(code),{name:name,score:score,zone:zoneOf(score),answers:answers,at:d[3]||Date.now()});
-   ov.remove();tone(784,.25,'sine',.06);toast('🎄 '+name+' 挂上树啦！');myTree();
-  }catch(e){err.textContent='结果码看不懂，检查一下有没有复制完整'}
- }));
- c.appendChild(btn('取消','ghost small',function(){ov.remove()}));
- ov.appendChild(c);document.body.appendChild(ov);ov.onclick=function(e){if(e.target===ov)ov.remove()};
- setTimeout(function(){ta.focus()},80);
-}
-function importFromHash(raw){
- var saved=store('xm_quiz');
- if(!saved){toast('先创建自己的树，才能收录朋友哦 🎄');landing();return}
- try{
-  var d=b64d(raw),code=saved.code;
-  if(d[0]!==quizId(code)){toast('这串结果码不是给你的这棵树的 😯');landing();return}
-  var answers=d[2],name=cleanName(d[1])||'匿名朋友';
-  if(!getFriends(quizId(code)).some(function(f){return f.name===name&&f.at===d[3]}))
-   addFriend(quizId(code),{name:name,score:scoreOf(saved.q,answers),zone:zoneOf(scoreOf(saved.q,answers)),answers:answers,at:d[3]||Date.now()});
-  toast('🎄 '+name+' 已挂上树！');myTree();
- }catch(e){toast('结果链接好像坏了');landing()}
- location.hash='';
 }
 
 /* ═══════════════ 演示 ═══════════════ */
@@ -1040,7 +990,6 @@ function route(){
  var h=location.hash.replace(/^#/,'');
  if(h.indexOf('t=')===0){var tokPlay=h.slice(2);resolveToken(tokPlay,function(o){if(o)play(o.code);else{toast('打不开这个链接，可能没联网或树已删除 😢');landing()}});return}
  if(h.indexOf('v=')===0){var tokView=h.slice(2);resolveToken(tokView,function(o){if(o)viewTree(o.code);else{toast('打不开这个链接，可能没联网或树已删除 😢');landing()}});return}
- if(h.indexOf('r=')===0){importFromHash(h.slice(2));return}
  if(h==='demo'){demo();return}
  landing();
 }
