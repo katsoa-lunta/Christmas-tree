@@ -321,12 +321,13 @@ function sbFetch(path,opt){
  return fetch(SB_URL+path,{method:opt.method||'GET',headers:sbHead(opt.headers),
   body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){
   if(!r.ok)throw new Error('http '+r.status);
-  return r.status===204?null:r.json();
+  if(r.status===204)return null;
+  return r.text().then(function(tx){return tx?JSON.parse(tx):null});
  });
 }
 /* 上传问卷：成功后分享链接变短码；失败则退回原 base64 长码 */
 function cloudPutTree(id,q){
- return sbFetch('/trees',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
+ return sbFetch('/trees',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates'},
   body:{code:id,quiz:q}});
 }
 /* 上传一条成绩；同一 (tree,name,at) 重复则忽略 */
