@@ -335,7 +335,7 @@ function sbFetch(path,opt){
 function rpc(name,body){return sbFetch('/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:body})}
 /* 建树（带管理钥匙 admin_key） */
 function cloudPutTree(id,q,adminKey){
- return sbFetch('/trees',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates'},
+ return sbFetch('/trees',{method:'POST',headers:{'Content-Type':'application/json'},
   body:{code:id,quiz:q,admin_key:adminKey||null}});
 }
 /* 提交成绩：服务端算分+排位，返回 {score,zone,total}；myCode 用于森林挂链 */
