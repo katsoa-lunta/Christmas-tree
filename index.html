@@ -299,7 +299,7 @@ var DECO_SIDE=[-.08,-.52,.48,-.5,.52,-.46,.5,-.5,.44,-.42];
 var CLIMB_Y=[785,720,655,590,525,460,395,330,270,210];
 function notchPoint(n){if(n<=0)return SLOTS.box[0];var y=CLIMB_Y[Math.min(10,n)-1];return [CX+NOTCH_SIDE[(n-1)%10]*hw(y)*.78,y]}
 function decoPoint(n){var y=CLIMB_Y[(n-1)%10];return [CX+DECO_SIDE[(n-1)%10]*hw(y)*.8,y+6]}
-function zoneOf(s){return s>=9?'top':s>=7?'front':s>=5?'bottom':'box'}
+function zoneOf(s,t){t=t||10;return s>=Math.ceil(t*.9)?'top':s>=Math.ceil(t*.7)?'front':s>=Math.ceil(t*.5)?'bottom':'box'}
 function spotFor(zone,i){var s=SLOTS[zone]||SLOTS.box,p=s[i%s.length];
  if(i<s.length)return {pt:p,small:false};
  var ring=Math.floor(i/s.length),off=(i%2?9:-9)*ring;
@@ -814,7 +814,7 @@ function startClimb(q,code,friend,opt){
  }
  function next(){k++;if(k<qs.length){ask();return}finish()}
  function finish(){
-  var score=scoreOf(q,answers),zone=zoneOf(score);
+  var score=scoreOf(q,answers),zone=zoneOf(score,qs.length);
   t.lightAll();t.star(score>=9);
   var spot=score>=9?SLOTS.top[0]:zone==='front'?SLOTS.front[0]:zone==='bottom'?SLOTS.bottom[1]:SLOTS.box[0];
   t.place(ball,spot);
