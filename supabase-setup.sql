@@ -138,13 +138,26 @@ declare
   v_cap int[] := array[1, 2, 4, 2147483647];      -- top, front, bottom, box
   v_zones text[] := array['top', 'front', 'bottom', 'box'];
   v_used int[] := array[0, 0, 0, 0];
+  v_total int;
+  v_top int; v_front int; v_bottom int;
 begin
+  -- 阈值按题目总数比例（≥90% top / ≥70% front / ≥50% bottom），兼容 3-10 题
+  select case
+      when jsonb_typeof(quiz->'c') = 'array' and jsonb_array_length(quiz->'c') > 0 then jsonb_array_length(quiz->'c')
+      when jsonb_typeof(quiz->'q') = 'array' and jsonb_array_length(quiz->'q') > 0 then jsonb_array_length(quiz->'q')
+      else 10 end
+    into v_total
+    from public.trees where code = p_tree_code;
+  v_total := greatest(coalesce(v_total, 10), 1);
+  v_top := greatest(1, ceil(v_total * 0.9)::int);
+  v_front := greatest(1, ceil(v_total * 0.7)::int);
+  v_bottom := greatest(1, ceil(v_total * 0.5)::int);
   for r in
     select id, name, score, zone from public.scores
     where tree_code = p_tree_code
     order by score desc, at asc
   loop
-    v_i := case when r.score >= 9 then 1 when r.score >= 7 then 2 when r.score >= 5 then 3 else 4 end;
+    v_i := case when r.score >= v_top then 1 when r.score >= v_front then 2 when r.score >= v_bottom then 3 else 4 end;
     v_zone := null;
     while v_i <= 4 loop
       if v_used[v_i] < v_cap[v_i] then
