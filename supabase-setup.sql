@@ -197,7 +197,7 @@ begin
       where (elem->>2)::int = (p_answers->>(idx - 1))::int;
     v_total := jsonb_array_length(v_quiz->'c');
   elsif jsonb_typeof(v_quiz->'q') = 'array' and jsonb_array_length(v_quiz->'q') > 0 then
-    select count(*) into v_score from jsonb_array_elements(v_quiz->'c') with ordinality as t(elem, idx)
+    select count(*) into v_score from jsonb_array_elements(v_quiz->'q') with ordinality as t(elem, idx)
       where (elem->>1)::int = (p_answers->>(idx - 1))::int;
     v_total := jsonb_array_length(v_quiz->'q');
   else
